@@ -1,21 +1,34 @@
-version: '3.8'
-
-volumes:
-  steinapi_config:
-    external: true
-    
+# Beispiel für den Dauerbetrieb. config/config.json neben dieser Datei anlegen, lesbar für UID 65532 (siehe README).
 services:
   steinapi:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: ghcr.io/thw-helfervereinigung-mainz-e-v/steinapi:latest
-    container_name: steinapi
-    environment:
-      PYTHONUNBUFFERED: "1"
-    volumes:
-      - steinapi_config:/app/config
-    command: ["--config", "/app/config/config.json", "--direction", "both"]
-    stdin_open: true   # entspricht -ti
-    tty: true
+    build: .
+    image: steinapi:local
     restart: unless-stopped
+    command:
+      - --config
+      - /app/config/config.json
+      - --direction
+      - both
+      # Abgleich alle 15 Minuten; bitte nicht deutlich häufiger (siehe README)
+      - --interval
+      - "15"
+      - --heartbeat-file
+      - /tmp/heartbeat
+    volumes:
+      # Verzeichnis statt Einzeldatei: so kommt auch eine ersetzte config.json beim nächsten Lauf an
+      - ./config:/app/config:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # unhealthy, wenn länger als zwei Intervalle plus Reserve (2400 s bei 15 Minuten) kein Lauf erfolgreich war;
+    # bei anderem --interval die Schwelle mit anpassen
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 2400)"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 2m
