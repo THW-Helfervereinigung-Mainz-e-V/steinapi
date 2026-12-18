@@ -50,6 +50,8 @@ Ohne weitere Optionen gleicht `divera.py` einmal ab und beendet sich, z. B. für
 
 Bitte kein kürzeres Intervall als nötig wählen; 10 bis 15 Minuten reichen im Normalfall (siehe Issue #4 im Ursprungsprojekt). Der Accesskey von Divera wird in der Log-Ausgabe maskiert.
 
+Proxy: Beide Verbindungen beachten die Umgebungsvariablen `HTTPS_PROXY` und `NO_PROXY` (httpx). Ist Stein.APP vom eigenen Server aus nicht erreichbar, z. B. wegen einer Sperre nach Land, lässt sich nur Stein über einen Proxy leiten: `HTTPS_PROXY=http://<proxy>:<port>` und `NO_PROXY=divera247.com`. Der Proxy muss `CONNECT` beherrschen; die Verbindung zu Stein bleibt bis zum Ziel verschlüsselt.
+
 Der Wert `sleep` in der `config.json` (Minuten) gilt nur ohne `--interval`: Das Skript wartet nach dem Lauf so lange, bevor es sich beendet. Das war für Umgebungen gedacht, die den Container nach dem Ende sofort neu starten; dafür ist `--interval` jetzt der bessere Weg.
 
 ## Docker

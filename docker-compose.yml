@@ -25,9 +25,17 @@ services:
     security_opt:
       - no-new-privileges:true
     # unhealthy, wenn länger als zwei Intervalle plus Reserve (2400 s bei 15 Minuten) kein Lauf erfolgreich war;
-    # bei anderem --interval die Schwelle mit anpassen
+    # bei anderem --interval die Schwelle mit anpassen. Den Grund zeigt docker inspect (State.Health.Log)
     healthcheck:
-      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 2400)"]
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os,sys,time; p='/tmp/heartbeat';
+          a=time.time()-os.path.getmtime(p) if os.path.exists(p) else None;
+          sys.exit('kein erfolgreicher Abgleich seit dem Start' if a is None
+          else f'letzter erfolgreicher Abgleich vor {a/60:.0f} min' if a > 2400 else 0)
       interval: 5m
       timeout: 10s
       retries: 1
