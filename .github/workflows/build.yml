@@ -1,0 +1,29 @@
+name: Build and test
+
+# Baut das Image und führt die Tests darin aus; veröffentlicht nichts
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t steinapi:test .
+
+      - name: Show help
+        run: docker run --rm steinapi:test --help
+
+      - name: Run tests in image
+        run: docker run --rm --entrypoint python -v "$PWD/tests:/app/tests:ro" steinapi:test -m unittest discover -s /app/tests -v

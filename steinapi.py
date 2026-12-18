@@ -18,6 +18,10 @@ class SteinAPI:
         self.last_request_time = 0
         self.assets = []
 
+    def close(self) -> None:
+        """Close the HTTP session."""
+        self.session.close()
+
     def _rate_limit(self):
         """Ensure we don't exceed the rate limit of 20 requests per minute."""
         current_time = time.time()
@@ -27,7 +31,7 @@ class SteinAPI:
         self.last_request_time = time.time()
 
     def get_assets(self) -> dict:
-        """Fetch assets for the business unit."""
+        """Fetch assets for the business unit. The result is cached for the lifetime of this object."""
         if len(self.assets) == 0:
             self._rate_limit()
             url = f"{self.baseurl}/assets/?buIds={self.bu_id}"
@@ -42,6 +46,9 @@ class SteinAPI:
         for a in self.get_assets():
             if a['id'] == asset_id:
                 assetdata = a
+        if assetdata is None:
+            logging.warning(f"Failed to update asset {asset_id}: asset not found")
+            return False
         if "id" in update_data:
             del update_data["id"]
         # update old assetdata
